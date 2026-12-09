@@ -6,8 +6,8 @@ const CONFIG = {
       shy: "/assets/kitten-shy.png",
       grumpy: "/assets/kitten-grumpy.png",
     },
-    photos: ["/assets/photobooth-1.svg", "/assets/photobooth-2.svg", "/assets/photobooth-3.svg"],
     song: "/assets/song.mp3",
+    birthdayVideo: "/assets/birthday-video.mp4",
   },
   question: {
     title: "Are we best friends? 💿",
@@ -24,15 +24,15 @@ const CONFIG = {
     transitionSubtitle: "Okay, let's make this official...",
     buttonYesAria: "Yes, we are best friends",
     buttonNoAria: "No",
-    screenNames: ["Question", "Captured memories", "Song", "Gift"],
+    screenNames: ["Question", "Birthday celebration", "Song", "Gift"],
   },
   memories: {
-    title: "Captured memories",
-    subtitle: "A tiny rewind of my favorite us-things.",
-    captions: ["The kind of day I want on repeat", "Laughing until absolutely nothing made sense", "My favorite human, always"],
-    photoAlt: "Replaceable photo booth strip",
-    photoHint: "tap to peek closer",
-    modalAlt: "Photo booth memory",
+    birthdayTitle: "HAPPY BIRTHDAY!",
+    birthdaySubtitle: "Today is all about you!",
+    videoAlt: "Birthday celebration video",
+    videoHint: "Your birthday surprise is playing with sound.",
+    videoTapHint: "Tap play to start your birthday surprise with sound.",
+    videoErrorHint: "This birthday video could not be loaded.",
   },
   song: {
     title: "A song that reminds me of us",
@@ -75,20 +75,6 @@ const CONFIG = {
       { title: "1 hour of listening to your drama 🙊", detail: "No judgment, just listening." },
       { title: "A big hug 🤗", detail: "Redeem whenever you need one." },
     ],
-    lettersTitle: "Open when...",
-    lettersSubtitle: "Little notes for the days that need one.",
-    letters: [
-      { prompt: "you're sad", body: "I'm so sorry today feels heavy. You don't have to make it better right now. I'm here with you, and you are loved exactly as you are." },
-      { prompt: "you're stressed", body: "Take one little breath. You don't have to solve everything all at once. I'm proud of you for getting through today, and I can help with the next bit." },
-      { prompt: "you miss me", body: "Consider this a long-distance squeeze. Think of one silly thing we laughed about and let it make your day softer. I'm always just a message away." },
-    ],
-    letterEyebrow: "A note from",
-    letterSignoff: "always yours,",
-    certificateTitle: "Best Friend of the Year 🏆",
-    certificateSubtitle: "This very official award goes to",
-    certificateMessage: "For being my person, my safe place, and my favorite plot twist.",
-    certificateSeal: "BESTIES\nFOREVER",
-    certificateFooter: "This certificate is forever, even on your weird days.",
     restart: "Read it again",
     finalLetter: {
       title: "One last little letter",
@@ -105,25 +91,18 @@ const CONFIG = {
     previous: "Back",
     close: "Close",
     questionEyebrow: "a tiny question for",
-    memoriesEyebrow: "little snapshots, big feelings",
+    birthdayEyebrow: "a little birthday celebration",
     songEyebrow: "side A: us",
     giftEyebrow: "wrapped up in a little love",
-    memoriesHint: "tap to peek closer",
     giftSectionEyebrow: "wrapped up in a little love",
     boxEyebrow: "wrapped up in a little love",
     scratchEyebrow: "secret message inside",
     couponsEyebrow: "good for one very good day",
-    lettersEyebrow: "tiny envelopes for later",
-    certificateEyebrow: "one very official thing",
-    certificateNote: "This certificate is forever, even on your weird days.",
     couponNumber: "COUPON NO.",
     passLabel: "BFF\nPASS",
     albumLabel: "OUR PHOTO STRIP",
-    decorativeHeart: "♥",
-    photoCaption: "Photo booth memory",
     cursorSparkles: ["✦", "·"],
     screenNavigation: "Screen navigation",
-    enlargeMemory: "Enlarge memory",
     openedBox: "Gift opened",
     yesCelebrationAlt: "The smiling kitten knight celebrating with hearts",
   },
@@ -228,10 +207,46 @@ function renderQuestion() {
 }
 
 function renderMemories() {
-  shell(`<div class="section-heading"><span class="eyebrow">${safeText(CONFIG.labels.memoriesEyebrow)}</span><h1 class="display-title">${safeText(CONFIG.memories.title)}</h1><p class="lede">${safeText(CONFIG.memories.subtitle)}</p></div>
-    <div class="memory-gallery">${CONFIG.memories.captions.map((caption, index) => `<button class="photo-strip photo-strip-${index + 1}" data-action="enlarge" data-index="${index}" type="button" aria-label="${safeText(CONFIG.labels.enlargeMemory)}: ${safeText(caption)}">
-      <img src="${CONFIG.media.photos[index]}" alt="${safeText(CONFIG.memories.photoAlt)} ${index + 1}" /><span class="photo-caption">${safeText(caption)}</span><span class="photo-hint">${safeText(CONFIG.memories.photoHint)}</span>
-    </button>`).join("")}</div>${navButtons({ back: true, next: true })}`);
+  shell(`<div class="birthday-page">
+    <div class="birthday-fx" aria-hidden="true">
+      <span class="birthday-float" style="--x:5%;--y:16%;--wait:-1.2s">♡</span>
+      <span class="birthday-float" style="--x:93%;--y:22%;--wait:-2.8s">✦</span>
+      <span class="birthday-float" style="--x:3%;--y:61%;--wait:-.7s">✧</span>
+      <span class="birthday-float" style="--x:96%;--y:69%;--wait:-3.4s">♥</span>
+      <i style="--x:8%;--wait:-1s"></i><i style="--x:91%;--wait:-2.4s"></i>
+      <i style="--x:14%;--wait:-4.1s"></i><i style="--x:86%;--wait:-3.2s"></i>
+      <i style="--x:2%;--wait:-.3s"></i><i style="--x:98%;--wait:-5s"></i>
+    </div>
+    <div class="birthday-content">
+      <header class="birthday-heading">
+        <span class="eyebrow">${safeText(CONFIG.labels.birthdayEyebrow)}</span>
+        <h1 class="birthday-title">${safeText(CONFIG.memories.birthdayTitle)}</h1>
+        <p class="birthday-subtitle">${safeText(CONFIG.memories.birthdaySubtitle)}</p>
+      </header>
+      <div class="birthday-video-frame">
+        <video class="birthday-video" id="birthday-video" autoplay playsinline controls preload="auto" aria-label="${safeText(CONFIG.memories.videoAlt)}">
+          <source src="${CONFIG.media.birthdayVideo}" type="video/mp4" />
+        </video>
+      </div>
+      <p class="video-playback-hint" aria-live="polite">${safeText(CONFIG.memories.videoHint)}</p>
+      ${navButtons({ back: true, next: true })}
+    </div>
+  </div>`);
+  initBirthdayVideo();
+}
+
+function initBirthdayVideo() {
+  const video = app.querySelector("#birthday-video");
+  const hint = app.querySelector(".video-playback-hint");
+  if (!video) return;
+  video.muted = false;
+  video.volume = 1;
+  video.addEventListener("error", () => {
+    if (hint) hint.textContent = CONFIG.memories.videoErrorHint;
+  });
+  video.play().catch(() => {
+    if (hint) hint.textContent = CONFIG.memories.videoTapHint;
+  });
 }
 
 function renderSong() {
@@ -268,15 +283,6 @@ function renderGift() {
       <section class="gift-block"><div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.labels.couponsEyebrow)}</span><h2>${safeText(CONFIG.gift.couponsTitle)}</h2><p class="lede">${safeText(CONFIG.gift.couponsSubtitle)}</p></div>
         <div class="coupon-stack">${CONFIG.gift.coupons.map((coupon, index) => `<article class="coupon ${redeemed.has(index) ? "is-redeemed" : ""}"><div class="coupon-stamp">${safeText(CONFIG.labels.passLabel).replace(/\n/g, "<br>")}</div><div class="coupon-copy"><span>${safeText(CONFIG.labels.couponNumber)} 0${index + 1}</span><h3>${safeText(coupon.title)}</h3><p>${safeText(coupon.detail)}</p></div><button class="redeem-button" data-action="redeem" data-index="${index}" type="button" ${redeemed.has(index) ? "disabled" : ""}>${safeText(redeemed.has(index) ? CONFIG.gift.couponUsed : CONFIG.gift.couponButton)}</button></article>`).join("")}</div>
       </section>
-      <section class="gift-block"><div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.labels.lettersEyebrow)}</span><h2>${safeText(CONFIG.gift.lettersTitle)}</h2><p class="lede">${safeText(CONFIG.gift.lettersSubtitle)}</p></div>
-        <div class="letter-list">${CONFIG.gift.letters.map((letter, index) => `<button class="letter-envelope" data-action="letter" data-index="${index}" type="button"><span class="envelope-icon" aria-hidden="true"><span></span></span><span><small>${safeText(CONFIG.gift.letterEyebrow)}</small><strong>${safeText(letter.prompt)}</strong></span><span class="letter-arrow" aria-hidden="true">↗</span></button>`).join("")}</div>
-      </section>
-      <section class="gift-block certificate-section"><div class="certificate-wrap"><span class="eyebrow">${safeText(CONFIG.labels.certificateEyebrow)}</span><h2 class="certificate-heading">${safeText(CONFIG.gift.certificateTitle)}</h2>
-        <article class="certificate"><span class="certificate-corner corner-tl" aria-hidden="true">✦</span><span class="certificate-corner corner-br" aria-hidden="true">✦</span><div class="certificate-inner">
-          <div class="certificate-stars" aria-hidden="true">✧ &nbsp; ✦ &nbsp; ✧</div><p>${safeText(CONFIG.gift.certificateSubtitle)}</p><h3>${safeText(CONFIG.names.recipient)}</h3><div class="certificate-rule"><span>${safeText(CONFIG.labels.decorativeHeart)}</span></div>
-          <p class="certificate-body">${safeText(CONFIG.gift.certificateMessage)}</p><div class="certificate-bottom"><span class="signature">${safeText(CONFIG.names.sender)}</span><span class="seal">${safeText(CONFIG.gift.certificateSeal).replace(/\n/g, "<br>")}</span></div>
-        </div></article><p class="certificate-note">${safeText(CONFIG.gift.certificateFooter)}</p></div>
-      </section>
       <section class="gift-block final-letter-section">
         <div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.gift.finalLetter.eyebrow)}</span><h2>${safeText(CONFIG.gift.finalLetter.title)}</h2></div>
         <button class="button button-primary final-letter-button" data-action="final-letter" type="button">${safeText(CONFIG.gift.finalLetter.button)}<span aria-hidden="true"> ♥</span></button>
@@ -292,6 +298,7 @@ function render() {
 
 function moveTo(index) {
   if (index < 0 || index >= SCREEN_COUNT) return;
+  if (currentScreen === 1 && index !== 1) app.querySelector("#birthday-video")?.pause();
   if (currentScreen === 2 && index !== 2 && audio) audio.pause();
   app.querySelector(".screen")?.classList.remove("is-visible");
   window.setTimeout(() => {
@@ -381,8 +388,6 @@ function wireActions() {
       stage.querySelector(".gift-message").textContent = gift.reveal;
     }
     if (action === "redeem") { redeemed.add(Number(index)); renderGift(); }
-    if (action === "letter") openLetter(Number(index));
-    if (action === "enlarge") enlargePhoto(Number(index));
     if (action === "play") toggleAudio();
     if (action === "final-letter") openFinalLetter();
   }));
@@ -409,19 +414,9 @@ function openModal(content, label) {
   dialog.addEventListener("close", () => dialog.remove());
 }
 
-function openLetter(index) {
-  const letter = CONFIG.gift.letters[index];
-  openModal(`<span class="eyebrow">${safeText(CONFIG.gift.letterEyebrow)} ${safeText(CONFIG.names.sender)}</span><h2>${safeText(letter.prompt)}</h2><p class="letter-body">${safeText(letter.body)}</p><div class="letter-signoff">${safeText(CONFIG.labels.letterSignoff)}<br><strong>${safeText(CONFIG.names.sender)}</strong></div>`, letter.prompt);
-}
-
 function openFinalLetter() {
   const letter = CONFIG.gift.finalLetter;
   openModal(`<span class="eyebrow">${safeText(letter.eyebrow)}</span><h2>${safeText(letter.title)}</h2><p class="letter-body">${safeText(letter.body)}</p><div class="letter-signoff">${safeText(CONFIG.gift.finalLetterSignoff)}<br><strong>${safeText(CONFIG.names.sender)}</strong></div>`, letter.title);
-}
-
-function enlargePhoto(index) {
-  const caption = CONFIG.memories.captions[index];
-  openModal(`<img class="large-photo" src="${CONFIG.media.photos[index]}" alt="${safeText(CONFIG.memories.modalAlt)} ${index + 1}" /><p class="large-caption">${safeText(caption)}</p>`, caption);
 }
 
 function initAudio() {
