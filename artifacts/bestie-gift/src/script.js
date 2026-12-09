@@ -55,9 +55,12 @@ const CONFIG = {
     autoplayBlocked: "Tap play to start the song at 0:41.",
     play: "Play song",
     pause: "Pause song",
-    replay: "Replay from 0:41",
-    replayText: "Replay 0:41",
+    replay: "Replay song",
+    replayText: "Replay",
     loading: "Getting the song ready from 0:41…",
+    videoPauseMessage: "Music will resume when the video stops.",
+    globalPlay: "Play background music",
+    globalPause: "Pause background music",
     progress: "Song progress",
     elapsed: "0:41",
     duration: "--:--",
@@ -85,7 +88,7 @@ const CONFIG = {
         video: "beauty",
       },
     ],
-    scratchTitle: "A tiny surprise",
+    scratchTitle: "Words you always say",
     scratchSubtitle: "Rub the card to uncover your message.",
     scratchMessage: "dont talk to me",
     scratchPrompt: "Scratch here",
@@ -149,8 +152,12 @@ let yesScale = 1;
 const openedGifts = new Set();
 let scratchRevealed = false;
 const redeemed = new Set();
+let expandedCouponIndex = null;
 let audio;
 let audioStartApplied = false;
+let songHasPlayed = false;
+const playingVideos = new Set();
+let resumeMusicAfterVideo = false;
 let lastSparkleAt = 0;
 let mascotVibrationTimer;
 
@@ -164,7 +171,7 @@ function shell(content, { showProgress = true } = {}) {
   const progress = showProgress ? `
     <div class="progress-line" aria-label="${safeText(CONFIG.labels.progress)} ${currentScreen + 1} of ${SCREEN_COUNT}"><span style="--progress:${((currentScreen + 1) / SCREEN_COUNT) * 100}%"></span></div>
     <p class="step-count">${safeText(CONFIG.labels.progress)} ${currentScreen + 1} / ${SCREEN_COUNT}</p>` : "";
-  app.innerHTML = `<div class="scene">
+  app.innerHTML = `<div class="scene" data-screen="${currentScreen}">
     <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
     <div class="edge-decoration" aria-hidden="true">
       <svg class="ornament-definitions" xmlns="http://www.w3.org/2000/svg">
@@ -196,6 +203,11 @@ function shell(content, { showProgress = true } = {}) {
             <circle fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".75" stroke-width=".9" cx="42" cy="126" r="3" />
           </g>
         </symbol>
+        <symbol id="bestie-side-cat" viewBox="0 0 40 32">
+          <path class="cat-outline" d="M7 11 5 3l9 5c4-2 8-2 12 0l9-5-2 8c2 3 3 6 3 9 0 6-6 10-15 10S6 26 6 20c0-3 0-6 1-9Z" />
+          <circle class="cat-eye" cx="14" cy="17" r="1.2" /><circle class="cat-eye" cx="26" cy="17" r="1.2" />
+          <path class="cat-detail" d="m18.5 20 1.5 1 1.5-1M20 21v2m0 0c-1.5 1.6-3 1.6-4.5 0m4.5 0c1.5 1.6 3 1.6 4.5 0M10 20l5 1m-5 2 5-.3m15-2.7-5 1m5 2-5-.3" />
+        </symbol>
       </svg>
       <svg class="edge-lace lace-top-left" viewBox="0 0 180 180"><use href="#bestie-lace-corner" /></svg>
       <svg class="edge-lace lace-top-right" viewBox="0 0 180 180"><use href="#bestie-lace-corner" /></svg>
@@ -203,13 +215,26 @@ function shell(content, { showProgress = true } = {}) {
       <svg class="edge-lace lace-bottom-right" viewBox="0 0 180 180"><use href="#bestie-lace-corner" /></svg>
       <svg class="edge-flower flower-left" viewBox="0 0 90 220"><use href="#bestie-edge-flower" /></svg>
       <svg class="edge-flower flower-right" viewBox="0 0 90 220"><use href="#bestie-edge-flower" /></svg>
+      <svg class="side-cat side-cat-left-a" viewBox="0 0 40 32"><use href="#bestie-side-cat" /></svg>
+      <span class="side-star side-star-left-a" aria-hidden="true">✦</span>
+      <svg class="side-cat side-cat-left-b" viewBox="0 0 40 32"><use href="#bestie-side-cat" /></svg>
+      <span class="side-star side-star-left-b" aria-hidden="true">✧</span>
+      <span class="side-star side-star-right-a" aria-hidden="true">✧</span>
+      <svg class="side-cat side-cat-right-a" viewBox="0 0 40 32"><use href="#bestie-side-cat" /></svg>
+      <span class="side-star side-star-right-b" aria-hidden="true">✦</span>
+      <svg class="side-cat side-cat-right-b" viewBox="0 0 40 32"><use href="#bestie-side-cat" /></svg>
     </div>
     <header class="topbar"><span class="brand-mark" aria-hidden="true">B</span><span>${safeText(CONFIG.labels.brand)}</span><span class="tiny-sparkle" aria-hidden="true">✦</span></header>
     ${progress}
     <section class="screen" aria-label="${safeText(CONFIG.question.screenNames[currentScreen])}">${content}</section>
-  </div>`;
+  </div>
+  <button class="global-music-toggle" data-action="music-toggle" type="button" aria-label="${safeText(CONFIG.song.globalPlay)}" title="${safeText(CONFIG.song.globalPlay)}" aria-pressed="false">
+    <span class="vinyl-record" aria-hidden="true"><span class="vinyl-note">♫</span></span>
+    <span class="vinyl-caption" data-music-caption>TAP TO PLAY</span>
+  </button>`;
   requestAnimationFrame(() => app.querySelector(".screen")?.classList.add("is-visible"));
   wireActions();
+  updateAudioControls(Boolean(audio && !audio.paused));
 }
 
 function navButtons({ back = true, next = true } = {}) {
@@ -273,6 +298,7 @@ function initBirthdayVideo() {
   const video = app.querySelector("#birthday-video");
   const hint = app.querySelector(".video-playback-hint");
   if (!video) return;
+  bindVideoAudioSync(video);
   video.muted = false;
   video.volume = 1;
   video.addEventListener("error", () => {
@@ -328,7 +354,21 @@ function renderGift() {
         <div class="scratch-wrap"><div class="scratch-card" id="scratch-card"><p class="scratch-reveal">${safeText(CONFIG.gift.scratchMessage)}</p><canvas id="scratch-canvas" aria-label="${safeText(CONFIG.gift.scratchPrompt)}"></canvas><span class="scratch-prompt">${safeText(CONFIG.gift.scratchPrompt)}</span></div></div>
       </section>
       <section class="gift-block"><div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.labels.couponsEyebrow)}</span><h2>${safeText(CONFIG.gift.couponsTitle)}</h2><p class="lede">${safeText(CONFIG.gift.couponsSubtitle)}</p></div>
-        <div class="coupon-stack">${CONFIG.gift.coupons.map((coupon, index) => `<article class="coupon ${redeemed.has(index) ? "is-redeemed" : ""}"><div class="coupon-stamp">${safeText(CONFIG.labels.passLabel).replace(/\n/g, "<br>")}</div><div class="coupon-copy"><span>${safeText(CONFIG.labels.couponNumber)} 0${index + 1}</span><h3>${safeText(coupon.title)}</h3><p>${safeText(coupon.detail)}</p></div><button class="redeem-button" data-action="redeem" data-index="${index}" type="button" ${redeemed.has(index) ? "disabled" : ""}>${safeText(redeemed.has(index) ? CONFIG.gift.couponUsed : CONFIG.gift.couponButton)}</button></article>`).join("")}</div>
+        <div class="coupon-stack">${CONFIG.gift.coupons.map((coupon, index) => {
+          const isOpen = expandedCouponIndex === index;
+          return `<article class="coupon ${redeemed.has(index) ? "is-redeemed" : ""} ${isOpen ? "is-open" : ""}" data-coupon-card="${index}">
+            <button class="coupon-trigger" data-action="coupon-toggle" data-index="${index}" type="button" aria-expanded="${isOpen}" aria-controls="coupon-panel-${index}">
+              <span class="coupon-stamp" aria-hidden="true">${safeText(CONFIG.labels.passLabel).replace(/\n/g, "<br>")}</span>
+              <span class="coupon-copy"><span>${safeText(CONFIG.labels.couponNumber)} 0${index + 1}</span><strong>${safeText(coupon.title)}</strong></span>
+              <span class="coupon-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="coupon-panel" id="coupon-panel-${index}" aria-hidden="${!isOpen}" ${isOpen ? "" : "inert"}>
+              <div class="coupon-panel-inner"><p>${safeText(coupon.detail)}</p>
+                <button class="redeem-button" data-action="redeem" data-index="${index}" type="button" ${redeemed.has(index) ? "disabled" : ""}>${safeText(redeemed.has(index) ? CONFIG.gift.couponUsed : CONFIG.gift.couponButton)}</button>
+              </div>
+            </div>
+          </article>`;
+        }).join("")}</div>
       </section>
       <section class="gift-block final-video-section">
         <div class="birthday-fx final-video-fx" aria-hidden="true">
@@ -362,6 +402,7 @@ function renderGift() {
 function initGiftSurprise() {
   const dialog = app.querySelector("#gift-video-dialog");
   if (!dialog) return;
+  bindVideoAudioSync(app.querySelector("#gift-surprise-video"));
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) closeGiftSurprise();
   });
@@ -369,6 +410,7 @@ function initGiftSurprise() {
     const video = app.querySelector("#gift-surprise-video");
     if (!video) return;
     video.pause();
+    releaseVideoAudioSync(video);
     video.removeAttribute("src");
     video.load();
   });
@@ -381,6 +423,7 @@ function initFinalVideo() {
   const reveal = app.querySelector("#final-video-reveal");
   if (!video || !playButton || !hint || !reveal) return;
 
+  bindVideoAudioSync(video);
   video.addEventListener("play", () => {
     playButton.hidden = true;
     reveal.hidden = true;
@@ -451,6 +494,7 @@ function closeGiftSurprise() {
   const video = app.querySelector("#gift-surprise-video");
   if (video) {
     video.pause();
+    releaseVideoAudioSync(video);
     video.removeAttribute("src");
     video.load();
   }
@@ -479,7 +523,6 @@ function render() {
 function moveTo(index) {
   if (index < 0 || index >= SCREEN_COUNT) return;
   if (currentScreen === 1 && index !== 1) app.querySelector("#birthday-video")?.pause();
-  if (currentScreen === 2 && index !== 2 && audio) audio.pause();
   if (currentScreen === 3 && index !== 3) app.querySelector("#final-message-video")?.pause();
   app.querySelector(".screen")?.classList.remove("is-visible");
   window.setTimeout(() => {
@@ -561,11 +604,27 @@ function wireActions() {
       openGiftSurprise(giftIndex);
     }
     if (action === "close-gift-video") closeGiftSurprise();
+    if (action === "coupon-toggle") toggleCouponAccordion(Number(index));
     if (action === "redeem") { redeemed.add(Number(index)); renderGift(); }
     if (action === "play") toggleAudio();
+    if (action === "music-toggle") toggleAudio();
     if (action === "replay") replayAudio();
     if (action === "play-final-video") playFinalVideo();
   }));
+}
+
+function toggleCouponAccordion(index) {
+  expandedCouponIndex = expandedCouponIndex === index ? null : index;
+  app.querySelectorAll("[data-coupon-card]").forEach((card) => {
+    const isOpen = Number(card.dataset.couponCard) === expandedCouponIndex;
+    const trigger = card.querySelector(".coupon-trigger");
+    const panel = card.querySelector(".coupon-panel");
+    card.classList.toggle("is-open", isOpen);
+    trigger?.setAttribute("aria-expanded", String(isOpen));
+    panel?.setAttribute("aria-hidden", String(!isOpen));
+    if (isOpen) panel?.removeAttribute("inert");
+    else panel?.setAttribute("inert", "");
+  });
 }
 
 function showConfetti(onDone) {
@@ -578,50 +637,96 @@ function showConfetti(onDone) {
 }
 
 function initAudio() {
-  if (audio) audio.pause();
-  audio = new Audio(CONFIG.media.song);
-  audio.preload = "metadata";
-  audioStartApplied = false;
+  ensureAudioPlayer();
   const message = document.querySelector("#audio-message");
-  const playButton = document.querySelector('[data-action="play"]');
-  const replayButton = document.querySelector('[data-action="replay"]');
   const seek = document.querySelector("#seek");
-  audio.addEventListener("error", () => {
-    if (message) message.textContent = CONFIG.song.error;
-    if (playButton) playButton.disabled = true;
-    if (replayButton) replayButton.disabled = true;
-  });
-  audio.addEventListener("loadedmetadata", () => {
-    setAudioPosition(CONFIG.song.startAt);
+  if (Number.isFinite(audio.duration)) {
     const duration = document.querySelector("#duration");
     if (duration) duration.textContent = formatTime(audio.duration);
-    if (currentScreen !== 2) return;
-    const playRequest = audio.play();
-    playRequest.then(() => {
-      updateAudioControls(true);
-      if (message) message.textContent = "";
-    }).catch(() => {
-      if (currentScreen === 2 && message) message.textContent = CONFIG.song.autoplayBlocked;
-    });
+    syncAudioProgress();
+  }
+  seek.addEventListener("input", () => {
+    if (!audio.duration) return;
+    audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+    if (!songHasPlayed) audioStartApplied = true;
   });
-  audio.addEventListener("play", () => updateAudioControls(true));
-  audio.addEventListener("pause", () => { if (!audio.ended) updateAudioControls(false); });
+  updateAudioControls(!audio.paused);
+  if (!songHasPlayed && currentScreen === 2) attemptSongAutoplay();
+}
+
+function ensureAudioPlayer() {
+  if (audio) return audio;
+  audio = new Audio(CONFIG.media.song);
+  audio.preload = "metadata";
+  audio.addEventListener("loadedmetadata", () => {
+    if (!songHasPlayed && !audioStartApplied) setAudioPosition(CONFIG.song.startAt);
+    const duration = document.querySelector("#duration");
+    if (duration) duration.textContent = formatTime(audio.duration);
+    syncAudioProgress();
+  });
+  audio.addEventListener("play", () => {
+    songHasPlayed = true;
+    updateAudioControls(true);
+  });
+  audio.addEventListener("pause", () => {
+    if (!audio.ended) updateAudioControls(false);
+  });
   audio.addEventListener("timeupdate", syncAudioProgress);
-  audio.addEventListener("ended", () => {
-    updateAudioControls(false);
+  audio.addEventListener("ended", () => updateAudioControls(false));
+  audio.addEventListener("error", () => {
+    const message = document.querySelector("#audio-message");
+    if (message) message.textContent = CONFIG.song.error;
+    document.querySelectorAll('[data-action="play"], [data-action="replay"], [data-action="music-toggle"]')
+      .forEach((button) => { button.disabled = true; });
   });
-  seek.addEventListener("input", () => { if (audio.duration) audio.currentTime = (Number(seek.value) / 100) * audio.duration; });
+  return audio;
+}
+
+function bindVideoAudioSync(video) {
+  if (!video || video.dataset.audioSyncBound === "true") return;
+  video.dataset.audioSyncBound = "true";
+  video.addEventListener("play", () => {
+    if (!playingVideos.size) resumeMusicAfterVideo = Boolean(audio && !audio.paused);
+    playingVideos.add(video);
+    if (audio && !audio.paused) audio.pause();
+  });
+  video.addEventListener("pause", () => releaseVideoAudioSync(video));
+  video.addEventListener("ended", () => releaseVideoAudioSync(video));
+}
+
+function releaseVideoAudioSync(video) {
+  if (!playingVideos.delete(video) || playingVideos.size || !resumeMusicAfterVideo || !audio) return;
+  audio.play().then(() => {
+    resumeMusicAfterVideo = false;
+    updateAudioControls(true);
+  }).catch(() => {
+    const message = document.querySelector("#audio-message");
+    if (message) message.textContent = CONFIG.song.autoplayBlocked;
+  });
 }
 
 function updateAudioControls(isPlaying) {
-  const button = document.querySelector('[data-action="play"]');
+  const buttons = document.querySelectorAll('[data-action="play"], [data-action="music-toggle"]');
   const cd = document.querySelector("#cd");
-  if (!button || !cd) return;
-  button.innerHTML = isPlaying
-    ? '<span class="pause-icon" aria-hidden="true">Ⅱ</span>'
-    : '<span class="play-icon" aria-hidden="true">▶</span>';
-  button.setAttribute("aria-label", isPlaying ? CONFIG.song.pause : CONFIG.song.play);
-  cd.classList.toggle("is-spinning", isPlaying);
+  buttons.forEach((button) => {
+    const isGlobal = button.dataset.action === "music-toggle";
+    const label = isGlobal
+      ? (isPlaying ? CONFIG.song.globalPause : CONFIG.song.globalPlay)
+      : (isPlaying ? CONFIG.song.pause : CONFIG.song.play);
+    if (isGlobal) {
+      const caption = button.querySelector("[data-music-caption]");
+      if (caption) caption.textContent = isPlaying ? "TAP TO PAUSE" : "TAP TO PLAY";
+    } else {
+      button.innerHTML = isPlaying
+        ? '<span aria-hidden="true">Ⅱ</span>'
+        : '<span class="play-icon" aria-hidden="true">▶</span>';
+    }
+    button.setAttribute("aria-label", label);
+    button.setAttribute("title", label);
+    button.setAttribute("aria-pressed", String(isPlaying));
+    button.classList.toggle("is-playing", isPlaying && isGlobal);
+  });
+  if (cd) cd.classList.toggle("is-spinning", isPlaying);
 }
 
 function syncAudioProgress() {
@@ -641,7 +746,9 @@ function setAudioPosition(seconds) {
 }
 
 function waitForAudioMetadata() {
-  if (!audio || audio.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve();
+  ensureAudioPlayer();
+  if (audio.error) return Promise.reject(new Error(CONFIG.song.error));
+  if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const onLoaded = () => { cleanup(); resolve(); };
     const onError = () => { cleanup(); reject(new Error(CONFIG.song.error)); };
@@ -654,38 +761,54 @@ function waitForAudioMetadata() {
   });
 }
 
+async function attemptSongAutoplay() {
+  const message = document.querySelector("#audio-message");
+  try {
+    await waitForAudioMetadata();
+    if (currentScreen !== 2 || songHasPlayed || !audio.paused || playingVideos.size) return;
+    if (!audioStartApplied) setAudioPosition(CONFIG.song.startAt);
+    await audio.play();
+    if (message) message.textContent = "";
+  } catch {
+    if (currentScreen === 2 && !songHasPlayed && message) message.textContent = CONFIG.song.autoplayBlocked;
+  }
+}
+
 async function toggleAudio() {
   const message = document.querySelector("#audio-message");
-  if (!audio || audio.error) { message.textContent = CONFIG.song.error; return; }
+  ensureAudioPlayer();
+  if (audio.error) { if (message) message.textContent = CONFIG.song.error; return; }
   if (audio.paused) {
     try {
-      if (!audioStartApplied || audio.ended) {
-        message.textContent = CONFIG.song.loading;
-        await waitForAudioMetadata();
-        setAudioPosition(CONFIG.song.startAt);
+      if (message) message.textContent = CONFIG.song.loading;
+      await waitForAudioMetadata();
+      if (!songHasPlayed && !audioStartApplied) setAudioPosition(CONFIG.song.startAt);
+      if (audio.ended) setAudioPosition(0);
+      if (playingVideos.size) {
+        resumeMusicAfterVideo = true;
+        if (message) message.textContent = CONFIG.song.videoPauseMessage;
+        return;
       }
       await audio.play();
-      updateAudioControls(true);
-      message.textContent = "";
-    } catch { message.textContent = CONFIG.song.error; }
+      if (message) message.textContent = "";
+    } catch { if (message) message.textContent = CONFIG.song.error; }
   } else {
     audio.pause();
-    updateAudioControls(false);
   }
 }
 
 async function replayAudio() {
   const message = document.querySelector("#audio-message");
-  if (!audio || audio.error) { message.textContent = CONFIG.song.error; return; }
+  ensureAudioPlayer();
+  if (audio.error) { if (message) message.textContent = CONFIG.song.error; return; }
   try {
-    message.textContent = CONFIG.song.loading;
+    if (message) message.textContent = CONFIG.song.loading;
     await waitForAudioMetadata();
-    setAudioPosition(CONFIG.song.startAt);
+    setAudioPosition(0);
     await audio.play();
-    updateAudioControls(true);
-    message.textContent = "";
+    if (message) message.textContent = "";
   } catch {
-    message.textContent = CONFIG.song.error;
+    if (message) message.textContent = CONFIG.song.error;
   }
 }
 
