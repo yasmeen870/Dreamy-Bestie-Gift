@@ -153,6 +153,44 @@ function shell(content, { showProgress = true } = {}) {
     <p class="step-count">${safeText(CONFIG.labels.progress)} ${currentScreen + 1} / ${SCREEN_COUNT}</p>` : "";
   app.innerHTML = `<div class="scene">
     <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+    <div class="edge-decoration" aria-hidden="true">
+      <svg class="ornament-definitions" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="bestie-lace-corner" viewBox="0 0 180 180">
+          <path class="lace-edge" fill="none" stroke="#ad925f" stroke-opacity=".62" stroke-width="1.3" d="M4 5H176M5 4V176" />
+          <path class="lace-loop" fill="none" stroke="#ad925f" stroke-opacity=".54" stroke-width="1.05" stroke-linecap="round" d="M10 15C26 15 26 29 10 29S-6 43 10 43 26 57 10 57 -6 71 10 71 26 85 10 85" />
+          <path class="lace-loop" fill="none" stroke="#ad925f" stroke-opacity=".54" stroke-width="1.05" stroke-linecap="round" d="M15 10C15 26 29 26 29 10S43 -6 43 10 57 26 57 10 71 -6 71 10 85 26 85 10" />
+          <path class="lace-net" fill="none" stroke="#ad925f" stroke-opacity=".38" stroke-width=".8" stroke-linecap="round" d="M28 27C48 18 66 19 80 29S111 39 127 29M28 43C48 34 66 35 80 45S111 55 127 45M28 59C48 50 66 51 80 61S111 71 127 61M28 75C48 66 66 67 80 77S111 87 127 77M28 27C37 43 37 59 28 75M48 22C57 38 57 54 48 70M68 24C77 40 77 56 68 72M88 34C97 50 97 66 88 82M108 37C117 53 117 69 108 85" />
+          <path class="lace-vine" fill="none" stroke="#ad925f" stroke-opacity=".66" stroke-width="1.15" stroke-linecap="round" d="M16 101C43 77 65 89 82 105S119 123 151 101M23 119C51 97 68 106 86 123S121 141 150 120" />
+          <circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="30" cy="91" r="2.2" /><circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="49" cy="84" r="2.2" />
+          <circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="68" cy="91" r="2.2" /><circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="90" cy="105" r="2.2" />
+          <circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="115" cy="111" r="2.2" /><circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="139" cy="103" r="2.2" />
+          <circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="44" cy="111" r="2" /><circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="69" cy="114" r="2" />
+          <circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="99" cy="129" r="2" /><circle class="lace-pearl" fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".65" stroke-width=".7" cx="128" cy="130" r="2" />
+        </symbol>
+        <symbol id="bestie-edge-flower" viewBox="0 0 90 220">
+          <path class="flower-stem" fill="none" stroke="#ad925f" stroke-opacity=".72" stroke-width="1.5" stroke-linecap="round" d="M45 216C27 183 60 158 43 128S63 80 44 50" />
+          <path class="flower-leaf" fill="#d9c8ff" fill-opacity=".48" stroke="#ad925f" stroke-opacity=".58" stroke-width="1" stroke-linejoin="round" d="M42 177C19 175 14 158 17 150 32 151 43 160 42 177ZM51 145C72 144 78 128 74 120 60 122 49 131 51 145ZM40 108C20 105 16 91 20 83 33 85 42 95 40 108Z" />
+          <g class="flower-bloom">
+            <ellipse fill="#d9c8ff" fill-opacity=".68" stroke="#ad925f" stroke-opacity=".64" stroke-width=".8" cx="44" cy="39" rx="5.5" ry="11" />
+            <ellipse fill="#d9c8ff" fill-opacity=".68" stroke="#ad925f" stroke-opacity=".64" stroke-width=".8" cx="44" cy="39" rx="5.5" ry="11" transform="rotate(60 44 39)" />
+            <ellipse fill="#d9c8ff" fill-opacity=".68" stroke="#ad925f" stroke-opacity=".64" stroke-width=".8" cx="44" cy="39" rx="5.5" ry="11" transform="rotate(120 44 39)" />
+            <circle fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".75" stroke-width=".9" cx="44" cy="39" r="4" />
+          </g>
+          <g class="flower-bloom small-bloom">
+            <ellipse fill="#fbf7ea" fill-opacity=".78" stroke="#ad925f" stroke-opacity=".62" stroke-width=".8" cx="42" cy="126" rx="4" ry="8" />
+            <ellipse fill="#fbf7ea" fill-opacity=".78" stroke="#ad925f" stroke-opacity=".62" stroke-width=".8" cx="42" cy="126" rx="4" ry="8" transform="rotate(60 42 126)" />
+            <ellipse fill="#fbf7ea" fill-opacity=".78" stroke="#ad925f" stroke-opacity=".62" stroke-width=".8" cx="42" cy="126" rx="4" ry="8" transform="rotate(120 42 126)" />
+            <circle fill="#fbf7ea" stroke="#ad925f" stroke-opacity=".75" stroke-width=".9" cx="42" cy="126" r="3" />
+          </g>
+        </symbol>
+      </svg>
+      <svg class="edge-lace lace-top-left" viewBox="0 0 180 180"><use href="#bestie-lace-corner" /></svg>
+      <svg class="edge-lace lace-top-right" viewBox="0 0 180 180"><use href="#bestie-lace-corner" /></svg>
+      <svg class="edge-lace lace-bottom-left" viewBox="0 0 180 180"><use href="#bestie-lace-corner" /></svg>
+      <svg class="edge-lace lace-bottom-right" viewBox="0 0 180 180"><use href="#bestie-lace-corner" /></svg>
+      <svg class="edge-flower flower-left" viewBox="0 0 90 220"><use href="#bestie-edge-flower" /></svg>
+      <svg class="edge-flower flower-right" viewBox="0 0 90 220"><use href="#bestie-edge-flower" /></svg>
+    </div>
     <header class="topbar"><span class="brand-mark" aria-hidden="true">B</span><span>${safeText(CONFIG.labels.brand)}</span><span class="tiny-sparkle" aria-hidden="true">✦</span></header>
     ${progress}
     <section class="screen" aria-label="${safeText(CONFIG.question.screenNames[currentScreen])}">${content}</section>

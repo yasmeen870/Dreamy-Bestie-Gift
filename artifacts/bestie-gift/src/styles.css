@@ -323,3 +323,35 @@ button, input { font-family: "Poppins", sans-serif; }
   24% { opacity: 1; }
   100% { opacity: 0; transform: translate(calc(-50% + var(--particle-x)), calc(-50% + var(--particle-y))) scale(1.05) rotate(24deg); }
 }
+.scene > .topbar, .scene > .progress-line, .scene > .step-count, .scene > .screen { position: relative; z-index: 1; }
+.edge-decoration { position: absolute; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; color: rgba(174, 145, 93, .48); }
+.ornament-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+.edge-lace { position: absolute; width: clamp(116px, 19vw, 190px); height: auto; opacity: .36; color: rgba(174, 145, 93, .52); filter: drop-shadow(0 1px 2px rgba(255, 253, 246, .7)); }
+.edge-lace .lace-edge, .edge-lace .lace-loop, .edge-lace .lace-net, .edge-lace .lace-vine { fill: none; stroke: currentColor; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; }
+.edge-lace .lace-loop { stroke: rgba(174, 145, 93, .42); }
+.edge-lace .lace-net { stroke: rgba(174, 145, 93, .3); stroke-width: .8; }
+.edge-lace .lace-vine { stroke: rgba(174, 145, 93, .54); stroke-width: 1.15; }
+.edge-lace .lace-pearl { fill: rgba(248, 243, 232, .9); stroke: rgba(174, 145, 93, .58); stroke-width: .7; }
+.lace-top-left { top: -8px; left: -8px; }
+.lace-top-right { top: -8px; right: -8px; transform: rotate(90deg); }
+.lace-bottom-right { right: -8px; bottom: -8px; transform: rotate(180deg); }
+.lace-bottom-left { bottom: -8px; left: -8px; transform: rotate(-90deg); }
+.edge-flower { position: absolute; width: clamp(52px, 7vw, 76px); height: auto; opacity: .38; color: rgba(174, 145, 93, .7); }
+.flower-left { left: clamp(4px, 1.5vw, 17px); top: 34%; }
+.flower-right { right: clamp(4px, 1.5vw, 17px); top: 58%; transform: scaleX(-1) rotate(8deg); }
+.edge-flower .flower-stem { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.edge-flower .flower-leaf { fill: rgba(217, 200, 255, .32); stroke: rgba(174, 145, 93, .58); stroke-width: 1; stroke-linejoin: round; }
+.edge-flower .flower-bloom ellipse { fill: rgba(217, 200, 255, .48); stroke: rgba(174, 145, 93, .62); stroke-width: .8; }
+.edge-flower .flower-bloom circle { fill: rgba(248, 243, 232, .92); stroke: rgba(174, 145, 93, .72); stroke-width: .9; }
+.edge-flower .small-bloom ellipse { fill: rgba(248, 243, 232, .62); }
+@media (max-width: 520px) {
+  .edge-lace { width: clamp(98px, 29vw, 132px); opacity: .27; }
+  .lace-top-left, .lace-top-right { width: 88px; opacity: .2; }
+  .edge-flower { width: 43px; opacity: .29; }
+  .flower-left { left: 1px; top: 34%; }
+  .flower-right { right: 1px; top: 61%; }
+}
+@media (max-width: 360px) {
+  .edge-lace { width: 98px; opacity: .22; }
+  .edge-flower { width: 35px; opacity: .23; }
+}
