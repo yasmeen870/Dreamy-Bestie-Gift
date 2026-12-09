@@ -2,9 +2,9 @@ const CONFIG = {
   names: { recipient: "Bestie", sender: "Your Name" },
   media: {
     mascots: {
-      happy: "/assets/mascot-happy.svg",
-      shy: "/assets/mascot-shy.svg",
-      sad: "/assets/mascot-sad.svg",
+      happy: "/assets/kitten-smiling.png",
+      shy: "/assets/kitten-shy.png",
+      grumpy: "/assets/kitten-grumpy.png",
     },
     photos: ["/assets/photobooth-1.svg", "/assets/photobooth-2.svg", "/assets/photobooth-3.svg"],
     song: "/assets/song.mp3",
@@ -16,7 +16,7 @@ const CONFIG = {
     no: "NO",
     yesResponse: "I knew it! 🎉",
     noResponses: ["Are you sure? 🥺", "Wrong answer 😤", "Think again...", "I'm telling everyone you said no 😭", "Okay last chance..."],
-    mascotAlt: "A little best-friend mascot",
+    mascotAlt: "A kitten knight with silver armor, a pink bow, and a sword",
     noHint: "Choose wisely. The cute button is right there.",
     lastHint: "Last chance! There is only one correct answer.",
     yesHint: "The YES button is getting suspiciously persuasive...",
@@ -53,8 +53,14 @@ const CONFIG = {
   gift: {
     title: "A little gift for you 🎁",
     subtitle: "All the little ways I wanted to say: you're my person.",
-    boxLabel: "Open your gift",
-    reveal: "A pocket-sized reminder that you are so loved.",
+    boxesTitle: "Three little gifts",
+    openBox: "Open this gift",
+    giftKittenAlt: "The smiling kitten knight peeking out of a gift",
+    giftBoxes: [
+      { title: "A little love", reveal: "A tiny reminder: you are loved more than you know." },
+      { title: "Bestie magic", reveal: "Your friendship makes ordinary days feel like the best ones." },
+      { title: "A forever promise", reveal: "No matter what, your kitten knight is always on your team." },
+    ],
     scratchTitle: "A tiny surprise",
     scratchSubtitle: "Rub the card to uncover your message.",
     scratchMessage: "Bestie, you make ordinary days feel like the good part of a movie.",
@@ -84,6 +90,13 @@ const CONFIG = {
     certificateSeal: "BESTIES\nFOREVER",
     certificateFooter: "This certificate is forever, even on your weird days.",
     restart: "Read it again",
+    finalLetter: {
+      title: "One last little letter",
+      button: "Open your friendship letter",
+      eyebrow: "Just between us",
+      body: "Thank you for being my safe place, my biggest laugh, and the person who makes every chapter better. I hope you always remember how loved you are. Whatever adventures come next, I will be cheering for you—with a sword, a pink bow, and all my heart.",
+    },
+    finalLetterSignoff: "Forever your bestie,",
   },
   labels: {
     brand: "for my favorite person",
@@ -111,6 +124,8 @@ const CONFIG = {
     cursorSparkles: ["✦", "·"],
     screenNavigation: "Screen navigation",
     enlargeMemory: "Enlarge memory",
+    openedBox: "Gift opened",
+    yesCelebrationAlt: "The smiling kitten knight celebrating with hearts",
   },
 };
 
@@ -119,11 +134,12 @@ const app = document.querySelector("#gift-app");
 let currentScreen = 0;
 let noCount = 0;
 let yesScale = 1;
-let giftOpened = false;
+const openedGifts = new Set();
 let scratchRevealed = false;
 const redeemed = new Set();
 let audio;
 let lastSparkleAt = 0;
+let mascotVibrationTimer;
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -154,14 +170,15 @@ function navButtons({ back = true, next = true } = {}) {
 
 function renderQuestion() {
   const response = noCount ? CONFIG.question.noResponses[Math.min(noCount - 1, CONFIG.question.noResponses.length - 1)] : CONFIG.question.title;
-  const mascotMood = noCount === 0 ? "happy" : noCount < 3 ? "shy" : "sad";
+  const mascotMood = noCount === 0 ? "shy" : "grumpy";
   const mascotPath = CONFIG.media.mascots[mascotMood];
   shell(`<div class="question-layout">
     <div class="eyebrow"><span class="eyebrow-dot"></span>${safeText(CONFIG.labels.questionEyebrow)} ${safeText(CONFIG.names.recipient)}</div>
     <h1 class="display-title" id="question-title">${safeText(response)}</h1>
     <p class="lede">${safeText(CONFIG.question.subtitle)}</p>
     <div class="mascot-wrap"><span class="orbit orbit-a" aria-hidden="true">✦</span><span class="orbit orbit-b" aria-hidden="true">♡</span>
-      <img class="mascot" src="${mascotPath}" alt="${safeText(CONFIG.question.mascotAlt)}" />
+      <img class="mascot mascot-${mascotMood}" src="${mascotPath}" alt="${safeText(CONFIG.question.mascotAlt)}" />
+        <span class="blink-lid blink-left" aria-hidden="true"></span><span class="blink-lid blink-right" aria-hidden="true"></span>
       <span class="mascot-caption">${safeText(CONFIG.labels.brand)}</span>
     </div>
     <div class="answer-row">
@@ -194,12 +211,19 @@ function renderSong() {
 function renderGift() {
   shell(`<div class="section-heading gift-heading"><span class="eyebrow">${safeText(CONFIG.labels.giftEyebrow)}</span><h1 class="display-title">${safeText(CONFIG.gift.title)}</h1><p class="lede">${safeText(CONFIG.gift.subtitle)}</p></div>
     <div class="gift-content">
-      <section class="gift-block gift-reveal-block"><div class="gift-stage ${giftOpened ? "opened" : ""}">
-        <button type="button" class="gift-box" data-action="open-gift" aria-label="${giftOpened ? safeText(CONFIG.gift.reveal) : safeText(CONFIG.gift.boxLabel)}" ${giftOpened ? "disabled" : ""}>
-          <span class="gift-lid"></span><span class="gift-body"></span><span class="gift-ribbon"></span><span class="gift-bow"></span>
-          <span class="gift-star star-a" aria-hidden="true">✦</span><span class="gift-star star-b" aria-hidden="true">✧</span>
-        </button><p class="gift-message">${giftOpened ? safeText(CONFIG.gift.reveal) : safeText(CONFIG.gift.boxLabel)}</p>
-      </div></section>
+      <section class="gift-block gift-reveal-block">
+        <div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.labels.boxEyebrow)}</span><h2>${safeText(CONFIG.gift.boxesTitle)}</h2></div>
+        <div class="gift-box-grid">${CONFIG.gift.giftBoxes.map((box, index) => {
+          const opened = openedGifts.has(index);
+          return `<article class="gift-box-card"><div class="gift-stage ${opened ? "opened" : ""}" data-gift-index="${index}">
+            <button type="button" class="gift-box" data-action="open-gift" data-index="${index}" aria-label="${safeText(opened ? CONFIG.labels.openedBox : CONFIG.gift.openBox)}" ${opened ? "disabled" : ""}>
+              <span class="gift-lid"></span><span class="gift-body"></span><span class="gift-ribbon"></span><span class="gift-bow"></span>
+              <span class="gift-star star-a" aria-hidden="true">✦</span><span class="gift-star star-b" aria-hidden="true">✧</span>
+            </button><img class="gift-kitten" src="${CONFIG.media.mascots.happy}" alt="${safeText(CONFIG.gift.giftKittenAlt)}" ${opened ? "" : "hidden"} />
+            <p class="gift-message">${safeText(opened ? box.reveal : box.title)}</p>
+          </div></article>`;
+        }).join("")}</div>
+      </section>
       <section class="gift-block"><div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.labels.scratchEyebrow)}</span><h2>${safeText(CONFIG.gift.scratchTitle)}</h2><p class="lede">${safeText(CONFIG.gift.scratchSubtitle)}</p></div>
         <div class="scratch-wrap"><div class="scratch-card" id="scratch-card"><p class="scratch-reveal">${safeText(CONFIG.gift.scratchMessage)}</p><canvas id="scratch-canvas" aria-label="${safeText(CONFIG.gift.scratchPrompt)}"></canvas><span class="scratch-prompt">${safeText(CONFIG.gift.scratchPrompt)}</span></div></div>
       </section>
@@ -215,6 +239,10 @@ function renderGift() {
           <p class="certificate-body">${safeText(CONFIG.gift.certificateMessage)}</p><div class="certificate-bottom"><span class="signature">${safeText(CONFIG.names.sender)}</span><span class="seal">${safeText(CONFIG.gift.certificateSeal).replace(/\n/g, "<br>")}</span></div>
         </div></article><p class="certificate-note">${safeText(CONFIG.gift.certificateFooter)}</p></div>
       </section>
+      <section class="gift-block final-letter-section">
+        <div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.gift.finalLetter.eyebrow)}</span><h2>${safeText(CONFIG.gift.finalLetter.title)}</h2></div>
+        <button class="button button-primary final-letter-button" data-action="final-letter" type="button">${safeText(CONFIG.gift.finalLetter.button)}<span aria-hidden="true"> ♥</span></button>
+      </section>
     </div>
     ${navButtons({ back: true, next: false })}`);
   initScratch();
@@ -226,6 +254,7 @@ function render() {
 
 function moveTo(index) {
   if (index < 0 || index >= SCREEN_COUNT) return;
+  if (currentScreen === 2 && index !== 2 && audio) audio.pause();
   app.querySelector(".screen")?.classList.remove("is-visible");
   window.setTimeout(() => {
     currentScreen = index;
@@ -234,22 +263,51 @@ function moveTo(index) {
   }, 150);
 }
 
+function vibrateMascot() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  const mascot = app.querySelector(".mascot");
+  if (!mascot) return false;
+  window.clearTimeout(mascotVibrationTimer);
+  mascot.classList.remove("is-vibrating");
+  void mascot.offsetWidth;
+  mascot.classList.add("is-vibrating");
+  mascotVibrationTimer = window.setTimeout(() => mascot.classList.remove("is-vibrating"), 420);
+  return true;
+}
+
 function wireActions() {
   app.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", () => {
     const { action, index } = button.dataset;
-    if (action === "yes") showConfetti(() => moveTo(1));
+    if (action === "yes") {
+      button.disabled = true;
+      const vibrationDelay = vibrateMascot() ? 220 : 0;
+      window.setTimeout(() => showConfetti(() => moveTo(1)), vibrationDelay);
+    }
     if (action === "no") {
       noCount += 1;
       yesScale += .4;
       renderQuestion();
+      vibrateMascot();
     }
     if (action === "next") moveTo(currentScreen + 1);
     if (action === "back") moveTo(currentScreen - 1);
-    if (action === "open-gift") { giftOpened = true; renderGift(); }
+    if (action === "open-gift") {
+      const giftIndex = Number(index);
+      const gift = CONFIG.gift.giftBoxes[giftIndex];
+      const stage = button.closest(".gift-stage");
+      if (!gift || !stage || openedGifts.has(giftIndex)) return;
+      openedGifts.add(giftIndex);
+      stage.classList.add("opened");
+      button.disabled = true;
+      button.setAttribute("aria-label", CONFIG.labels.openedBox);
+      stage.querySelector(".gift-kitten").hidden = false;
+      stage.querySelector(".gift-message").textContent = gift.reveal;
+    }
     if (action === "redeem") { redeemed.add(Number(index)); renderGift(); }
     if (action === "letter") openLetter(Number(index));
     if (action === "enlarge") enlargePhoto(Number(index));
     if (action === "play") toggleAudio();
+    if (action === "final-letter") openFinalLetter();
   }));
 }
 
@@ -257,7 +315,7 @@ function showConfetti(onDone) {
   const overlay = document.createElement("div");
   overlay.className = "confetti-overlay";
   overlay.setAttribute("aria-label", CONFIG.question.transitionText);
-  overlay.innerHTML = `<div class="confetti-message"><span class="eyebrow">${safeText(CONFIG.question.transitionText)}</span><h2>${safeText(CONFIG.question.transitionText)}</h2><p>${safeText(CONFIG.question.transitionSubtitle)}</p></div>${Array.from({ length: 46 }, (_, i) => `<i style="--i:${i};--x:${Math.random() * 100}%;--h:${Math.random() * 360}deg"></i>`).join("")}`;
+  overlay.innerHTML = `<div class="confetti-message"><img class="celebration-kitten" src="${CONFIG.media.mascots.happy}" alt="${safeText(CONFIG.labels.yesCelebrationAlt)}" /><span class="eyebrow">${safeText(CONFIG.question.transitionText)}</span><h2>${safeText(CONFIG.question.transitionText)}</h2><p>${safeText(CONFIG.question.transitionSubtitle)}</p><div class="heart-burst" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<span style="--heart:${i};--x:${8 + i * 10}%">♥</span>`).join("")}</div></div>${Array.from({ length: 46 }, (_, i) => `<i style="--i:${i};--x:${Math.random() * 100}%;--h:${Math.random() * 360}deg"></i>`).join("")}`;
   document.body.append(overlay);
   window.setTimeout(() => { overlay.remove(); onDone(); }, 1700);
 }
@@ -279,6 +337,11 @@ function openLetter(index) {
   openModal(`<span class="eyebrow">${safeText(CONFIG.gift.letterEyebrow)} ${safeText(CONFIG.names.sender)}</span><h2>${safeText(letter.prompt)}</h2><p class="letter-body">${safeText(letter.body)}</p><div class="letter-signoff">${safeText(CONFIG.labels.letterSignoff)}<br><strong>${safeText(CONFIG.names.sender)}</strong></div>`, letter.prompt);
 }
 
+function openFinalLetter() {
+  const letter = CONFIG.gift.finalLetter;
+  openModal(`<span class="eyebrow">${safeText(letter.eyebrow)}</span><h2>${safeText(letter.title)}</h2><p class="letter-body">${safeText(letter.body)}</p><div class="letter-signoff">${safeText(CONFIG.gift.finalLetterSignoff)}<br><strong>${safeText(CONFIG.names.sender)}</strong></div>`, letter.title);
+}
+
 function enlargePhoto(index) {
   const caption = CONFIG.memories.captions[index];
   openModal(`<img class="large-photo" src="${CONFIG.media.photos[index]}" alt="${safeText(CONFIG.memories.modalAlt)} ${index + 1}" /><p class="large-caption">${safeText(caption)}</p>`, caption);
@@ -290,19 +353,26 @@ function initAudio() {
   const message = document.querySelector("#audio-message");
   const playButton = document.querySelector('[data-action="play"]');
   const seek = document.querySelector("#seek");
-  audio.addEventListener("error", () => { message.textContent = CONFIG.song.error; playButton.disabled = true; });
+  audio.addEventListener("error", () => {
+    if (message) message.textContent = CONFIG.song.error;
+    if (playButton) playButton.disabled = true;
+  });
   audio.addEventListener("loadedmetadata", () => {
-    document.querySelector("#duration").textContent = formatTime(audio.duration);
-    message.textContent = "";
+    const duration = document.querySelector("#duration");
+    if (duration) duration.textContent = formatTime(audio.duration);
+    if (message) message.textContent = "";
   });
   audio.addEventListener("timeupdate", () => {
-    seek.value = audio.duration ? String((audio.currentTime / audio.duration) * 100) : "0";
-    document.querySelector("#elapsed").textContent = formatTime(audio.currentTime);
+    const elapsed = document.querySelector("#elapsed");
+    if (seek) seek.value = audio.duration ? String((audio.currentTime / audio.duration) * 100) : "0";
+    if (elapsed) elapsed.textContent = formatTime(audio.currentTime);
   });
   audio.addEventListener("ended", () => {
-    playButton.innerHTML = '<span class="play-icon" aria-hidden="true">▶</span>';
-    playButton.setAttribute("aria-label", CONFIG.song.play);
-    document.querySelector("#cd").classList.remove("is-spinning");
+    if (playButton) {
+      playButton.innerHTML = '<span class="play-icon" aria-hidden="true">▶</span>';
+      playButton.setAttribute("aria-label", CONFIG.song.play);
+    }
+    document.querySelector("#cd")?.classList.remove("is-spinning");
   });
   seek.addEventListener("input", () => { if (audio.duration) audio.currentTime = (Number(seek.value) / 100) * audio.duration; });
 }

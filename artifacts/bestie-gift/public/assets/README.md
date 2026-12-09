@@ -1,6 +1,6 @@
 # Replaceable gift media
 
-- Replace the three `mascot-*.svg` files with your mascot art, or update their paths in the `CONFIG` object in `src/script.js`.
+- The `kitten-grumpy.png`, `kitten-shy.png`, and `kitten-smiling.png` files are transparent conversions of the uploaded kitten poses. Replace them with other transparent PNGs, or update their paths in the `CONFIG` object in `src/script.js`.
 - Replace `photobooth-1.svg` through `photobooth-3.svg` with your photo strips, or update the matching paths in `CONFIG`.
 - `song.mp3` is a short synthesized placeholder tone. Replace it with your song as an MP3 using the same filename, or edit `CONFIG.media.song`.
 
