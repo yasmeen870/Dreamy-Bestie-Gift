@@ -302,9 +302,24 @@ button, input { font-family: "Poppins", sans-serif; }
 @keyframes bob { 0%, 100% { transform: translateY(0) scale(var(--mascot-scale, 1)) rotate(-2deg); } 50% { transform: translateY(-8px) scale(var(--mascot-scale, 1)) rotate(2deg); } }
 @keyframes sword-wave { 0%, 100% { transform: translateY(0) scale(var(--mascot-scale, 1)) rotate(-1deg); } 50% { transform: translateY(-5px) scale(var(--mascot-scale, 1)) rotate(1.5deg); } }
 @keyframes kitten-vibrate {
-  0%, 100% { transform: translateX(0) scale(var(--mascot-scale, 1)) rotate(0); }
-  18% { transform: translateX(-5px) scale(var(--mascot-scale, 1)) rotate(-1.5deg); }
-  36% { transform: translateX(4px) scale(var(--mascot-scale, 1)) rotate(1.3deg); }
-  54% { transform: translateX(-3px) scale(var(--mascot-scale, 1)) rotate(-.8deg); }
-  72% { transform: translateX(2px) scale(var(--mascot-scale, 1)) rotate(.5deg); }
+  0%, 100% { transform: translate(0, 0) scale(var(--mascot-scale, 1)) rotate(0); }
+  15% { transform: translate(-6px, -2px) scale(var(--mascot-scale, 1)) rotate(-1.5deg); }
+  30% { transform: translate(5px, -9px) scale(var(--mascot-scale, 1)) rotate(1.3deg); }
+  45% { transform: translate(-4px, -3px) scale(var(--mascot-scale, 1)) rotate(-1deg); }
+  62% { transform: translate(3px, -5px) scale(var(--mascot-scale, 1)) rotate(.8deg); }
+  80% { transform: translate(-2px, -1px) scale(var(--mascot-scale, 1)) rotate(-.4deg); }
+}
+.answer-row .button.is-clicking { animation: answer-button-bounce 360ms cubic-bezier(.2,.8,.2,1) both; }
+.button-particle { position: fixed; z-index: 30; pointer-events: none; font-size: 18px; line-height: 1; opacity: 0; animation: button-particle-burst 850ms cubic-bezier(.16,.72,.28,1) forwards; }
+.particle-heart { color: #d98eae; text-shadow: 0 1px 5px rgba(255,255,255,.8); }
+.particle-star { color: #b18a4e; text-shadow: 0 1px 5px rgba(255,255,255,.9); }
+@keyframes answer-button-bounce {
+  0%, 100% { scale: 1; }
+  28% { scale: .88; }
+  62% { scale: 1.09; }
+}
+@keyframes button-particle-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(-15deg); }
+  24% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--particle-x)), calc(-50% + var(--particle-y))) scale(1.05) rotate(24deg); }
 }

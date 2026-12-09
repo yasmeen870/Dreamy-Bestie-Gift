@@ -275,19 +275,58 @@ function vibrateMascot() {
   return true;
 }
 
+function animateAnswerButton(button) {
+  button.classList.remove("is-clicking");
+  void button.offsetWidth;
+  button.classList.add("is-clicking");
+  window.setTimeout(() => button.classList.remove("is-clicking"), 390);
+}
+
+function emitButtonParticles(button) {
+  const rect = button.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const marks = ["♥", "✦", "♡", "✧", "♥", "✦", "♡", "✧"];
+
+  marks.forEach((mark, index) => {
+    const angle = (Math.PI * 2 * index) / marks.length - Math.PI / 2;
+    const distance = index % 2 ? 40 : 58;
+    const particle = document.createElement("span");
+    particle.className = `button-particle ${index % 2 ? "particle-heart" : "particle-star"}`;
+    particle.textContent = mark;
+    particle.setAttribute("aria-hidden", "true");
+    particle.style.left = `${centerX}px`;
+    particle.style.top = `${centerY}px`;
+    particle.style.setProperty("--particle-x", `${Math.cos(angle) * distance}px`);
+    particle.style.setProperty("--particle-y", `${Math.sin(angle) * distance}px`);
+    particle.style.animationDelay = `${(index % 4) * 24}ms`;
+    document.body.append(particle);
+    window.setTimeout(() => particle.remove(), 1050);
+  });
+}
+
+function triggerAnswerFeedback(button) {
+  animateAnswerButton(button);
+  emitButtonParticles(button);
+  return vibrateMascot() ? 390 : 0;
+}
+
 function wireActions() {
   app.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", () => {
     const { action, index } = button.dataset;
     if (action === "yes") {
+      const feedbackDelay = triggerAnswerFeedback(button);
       button.disabled = true;
-      const vibrationDelay = vibrateMascot() ? 220 : 0;
-      window.setTimeout(() => showConfetti(() => moveTo(1)), vibrationDelay);
+      window.setTimeout(() => showConfetti(() => moveTo(1)), feedbackDelay);
     }
     if (action === "no") {
+      const feedbackDelay = triggerAnswerFeedback(button);
       noCount += 1;
       yesScale += .4;
-      renderQuestion();
-      vibrateMascot();
+      app.querySelectorAll(".answer-row button").forEach((answerButton) => {
+        answerButton.disabled = true;
+      });
+      window.setTimeout(() => renderQuestion(), feedbackDelay);
     }
     if (action === "next") moveTo(currentScreen + 1);
     if (action === "back") moveTo(currentScreen - 1);
