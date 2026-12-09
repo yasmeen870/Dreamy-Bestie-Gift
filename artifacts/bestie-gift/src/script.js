@@ -1,5 +1,5 @@
 const CONFIG = {
-  names: { recipient: "Bestie", sender: "Your Name" },
+  names: { recipient: "Bestie" },
   media: {
     mascots: {
       happy: "/assets/kitten-smiling.png",
@@ -8,6 +8,7 @@ const CONFIG = {
     },
     song: "/assets/song.mp3",
     birthdayVideo: "/assets/birthday-video.mp4",
+    finalMessageVideo: "/assets/final-video-message.mp4",
   },
   question: {
     title: "Are we best friends? 💿",
@@ -76,20 +77,24 @@ const CONFIG = {
       { title: "A big hug 🤗", detail: "Redeem whenever you need one." },
     ],
     restart: "Read it again",
-    finalLetter: {
-      title: "One last little letter",
-      button: "Open your friendship letter",
+    finalVideo: {
+      title: "One Last Thing...",
       eyebrow: "Just between us",
-      body: "Thank you for being my safe place, my biggest laugh, and the person who makes every chapter better. I hope you always remember how loved you are. Whatever adventures come next, I will be cheering for you—with a sword, a pink bow, and all my heart.",
+      videoAlt: "A personal video message",
+      playButton: "Play my video message",
+      playHint: "Press play for one last little message.",
+      playingHint: "Your message is playing.",
+      blockedHint: "Tap the play button to start your message.",
+      errorHint: "This video message could not be loaded.",
+      revealMessage: "You deserve all the happiness in the world.",
+      kittenAlt: "The smiling kitten knight sharing a heartfelt message",
     },
-    finalLetterSignoff: "Forever your bestie,",
   },
   labels: {
     brand: "for my favorite person",
     progress: "A little gift, screen",
     next: "Next little surprise",
     previous: "Back",
-    close: "Close",
     questionEyebrow: "a tiny question for",
     birthdayEyebrow: "a little birthday celebration",
     songEyebrow: "side A: us",
@@ -283,13 +288,70 @@ function renderGift() {
       <section class="gift-block"><div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.labels.couponsEyebrow)}</span><h2>${safeText(CONFIG.gift.couponsTitle)}</h2><p class="lede">${safeText(CONFIG.gift.couponsSubtitle)}</p></div>
         <div class="coupon-stack">${CONFIG.gift.coupons.map((coupon, index) => `<article class="coupon ${redeemed.has(index) ? "is-redeemed" : ""}"><div class="coupon-stamp">${safeText(CONFIG.labels.passLabel).replace(/\n/g, "<br>")}</div><div class="coupon-copy"><span>${safeText(CONFIG.labels.couponNumber)} 0${index + 1}</span><h3>${safeText(coupon.title)}</h3><p>${safeText(coupon.detail)}</p></div><button class="redeem-button" data-action="redeem" data-index="${index}" type="button" ${redeemed.has(index) ? "disabled" : ""}>${safeText(redeemed.has(index) ? CONFIG.gift.couponUsed : CONFIG.gift.couponButton)}</button></article>`).join("")}</div>
       </section>
-      <section class="gift-block final-letter-section">
-        <div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.gift.finalLetter.eyebrow)}</span><h2>${safeText(CONFIG.gift.finalLetter.title)}</h2></div>
-        <button class="button button-primary final-letter-button" data-action="final-letter" type="button">${safeText(CONFIG.gift.finalLetter.button)}<span aria-hidden="true"> ♥</span></button>
+      <section class="gift-block final-video-section">
+        <div class="birthday-fx final-video-fx" aria-hidden="true">
+          <span class="birthday-float" style="--x:5%;--y:18%;--wait:-1.4s">♡</span>
+          <span class="birthday-float" style="--x:92%;--y:24%;--wait:-2.8s">✦</span>
+          <span class="birthday-float" style="--x:8%;--y:77%;--wait:-3.1s">✧</span>
+          <span class="birthday-float" style="--x:95%;--y:73%;--wait:-.6s">♥</span>
+        </div>
+        <div class="final-video-content">
+          <div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.gift.finalVideo.eyebrow)}</span><h2 class="final-video-title">${safeText(CONFIG.gift.finalVideo.title)}</h2></div>
+          <div class="final-video-frame">
+            <video class="final-message-video" id="final-message-video" playsinline controls preload="metadata" aria-label="${safeText(CONFIG.gift.finalVideo.videoAlt)}">
+              <source src="${CONFIG.media.finalMessageVideo}" type="video/mp4" />
+            </video>
+            <button class="final-video-play" data-action="play-final-video" type="button" aria-label="${safeText(CONFIG.gift.finalVideo.playButton)}"><span class="final-video-play-icon" aria-hidden="true">▶</span><span>${safeText(CONFIG.gift.finalVideo.playButton)}</span></button>
+          </div>
+          <p class="final-video-hint" id="final-video-hint" aria-live="polite">${safeText(CONFIG.gift.finalVideo.playHint)}</p>
+          <div class="final-video-reveal" id="final-video-reveal" aria-live="polite" hidden>
+            <p>${safeText(CONFIG.gift.finalVideo.revealMessage)}</p>
+            <img src="${CONFIG.media.mascots.happy}" alt="${safeText(CONFIG.gift.finalVideo.kittenAlt)}" />
+          </div>
+        </div>
       </section>
     </div>
     ${navButtons({ back: true, next: false })}`);
   initScratch();
+  initFinalVideo();
+}
+
+function initFinalVideo() {
+  const video = app.querySelector("#final-message-video");
+  const playButton = app.querySelector(".final-video-play");
+  const hint = app.querySelector("#final-video-hint");
+  const reveal = app.querySelector("#final-video-reveal");
+  if (!video || !playButton || !hint || !reveal) return;
+
+  video.addEventListener("play", () => {
+    playButton.hidden = true;
+    reveal.hidden = true;
+    reveal.classList.remove("is-revealed");
+    hint.textContent = CONFIG.gift.finalVideo.playingHint;
+  });
+  video.addEventListener("pause", () => {
+    if (video.ended) return;
+    playButton.hidden = false;
+    hint.textContent = CONFIG.gift.finalVideo.playHint;
+  });
+  video.addEventListener("ended", () => {
+    playButton.hidden = true;
+    reveal.hidden = false;
+    requestAnimationFrame(() => reveal.classList.add("is-revealed"));
+    hint.textContent = "";
+  });
+  video.addEventListener("error", () => {
+    hint.textContent = CONFIG.gift.finalVideo.errorHint;
+  });
+}
+
+function playFinalVideo() {
+  const video = app.querySelector("#final-message-video");
+  const hint = app.querySelector("#final-video-hint");
+  if (!video) return;
+  video.play().catch(() => {
+    if (hint) hint.textContent = CONFIG.gift.finalVideo.blockedHint;
+  });
 }
 
 function render() {
@@ -300,6 +362,7 @@ function moveTo(index) {
   if (index < 0 || index >= SCREEN_COUNT) return;
   if (currentScreen === 1 && index !== 1) app.querySelector("#birthday-video")?.pause();
   if (currentScreen === 2 && index !== 2 && audio) audio.pause();
+  if (currentScreen === 3 && index !== 3) app.querySelector("#final-message-video")?.pause();
   app.querySelector(".screen")?.classList.remove("is-visible");
   window.setTimeout(() => {
     currentScreen = index;
@@ -389,7 +452,7 @@ function wireActions() {
     }
     if (action === "redeem") { redeemed.add(Number(index)); renderGift(); }
     if (action === "play") toggleAudio();
-    if (action === "final-letter") openFinalLetter();
+    if (action === "play-final-video") playFinalVideo();
   }));
 }
 
@@ -400,23 +463,6 @@ function showConfetti(onDone) {
   overlay.innerHTML = `<div class="confetti-message"><img class="celebration-kitten" src="${CONFIG.media.mascots.happy}" alt="${safeText(CONFIG.labels.yesCelebrationAlt)}" /><span class="eyebrow">${safeText(CONFIG.question.transitionText)}</span><h2>${safeText(CONFIG.question.transitionText)}</h2><p>${safeText(CONFIG.question.transitionSubtitle)}</p><div class="heart-burst" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<span style="--heart:${i};--x:${8 + i * 10}%">♥</span>`).join("")}</div></div>${Array.from({ length: 46 }, (_, i) => `<i style="--i:${i};--x:${Math.random() * 100}%;--h:${Math.random() * 360}deg"></i>`).join("")}`;
   document.body.append(overlay);
   window.setTimeout(() => { overlay.remove(); onDone(); }, 1700);
-}
-
-function openModal(content, label) {
-  const dialog = document.createElement("dialog");
-  dialog.className = "gift-dialog";
-  dialog.setAttribute("aria-label", label);
-  dialog.innerHTML = `<button class="modal-close" type="button" aria-label="${safeText(CONFIG.labels.close)}">×</button>${content}`;
-  document.body.append(dialog);
-  dialog.showModal();
-  dialog.querySelector(".modal-close").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener("close", () => dialog.remove());
-}
-
-function openFinalLetter() {
-  const letter = CONFIG.gift.finalLetter;
-  openModal(`<span class="eyebrow">${safeText(letter.eyebrow)}</span><h2>${safeText(letter.title)}</h2><p class="letter-body">${safeText(letter.body)}</p><div class="letter-signoff">${safeText(CONFIG.gift.finalLetterSignoff)}<br><strong>${safeText(CONFIG.names.sender)}</strong></div>`, letter.title);
 }
 
 function initAudio() {
