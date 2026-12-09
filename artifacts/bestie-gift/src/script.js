@@ -6,9 +6,14 @@ const CONFIG = {
       shy: "/assets/kitten-shy.png",
       grumpy: "/assets/kitten-grumpy.png",
     },
-    song: "/assets/song.mp3",
+    song: "/assets/ramy-sabry-kelma.m4a",
     birthdayVideo: "/assets/birthday-video.mp4",
     finalMessageVideo: "/assets/final-video-message.mp4",
+    giftVideos: {
+      forgiveness: "/assets/gift-forgiveness.mp4",
+      massage: "/assets/gift-massage.mp4",
+      beauty: "/assets/gift-beauty.mp4",
+    },
   },
   question: {
     title: "Are we best friends? 💿",
@@ -21,6 +26,7 @@ const CONFIG = {
     noHint: "Choose wisely. The cute button is right there.",
     lastHint: "Last chance! There is only one correct answer.",
     yesHint: "The YES button is getting suspiciously persuasive...",
+    noButtonNote: "u not allowed to say no ♡",
     transitionText: "I knew it! 🎉",
     transitionSubtitle: "Okay, let's make this official...",
     buttonYesAria: "Yes, we are best friends",
@@ -38,17 +44,22 @@ const CONFIG = {
   song: {
     title: "A song that reminds me of us",
     subtitle: "Press play and pretend we're in a movie montage.",
-    name: "A little song for you",
-    artist: "Your favorite memory soundtrack",
+    name: "Kelma (كلمة)",
+    artist: "Ramy Sabry",
+    startAt: 41,
     trackKicker: "A PERSONAL SOUNDTRACK",
     discLabel: "BFF",
     discSubLabel: "mix",
-    missing: "Add your song as /assets/song.mp3 to make this player sing.",
-    error: "This song isn't ready yet. Add /assets/song.mp3 and refresh.",
+    missing: "Starting the song at 0:41…",
+    error: "This song could not be played. Please try again.",
+    autoplayBlocked: "Tap play to start the song at 0:41.",
     play: "Play song",
     pause: "Pause song",
+    replay: "Replay from 0:41",
+    replayText: "Replay 0:41",
+    loading: "Getting the song ready from 0:41…",
     progress: "Song progress",
-    elapsed: "0:00",
+    elapsed: "0:41",
     duration: "--:--",
   },
   gift: {
@@ -58,13 +69,25 @@ const CONFIG = {
     openBox: "Open this gift",
     giftKittenAlt: "The smiling kitten knight peeking out of a gift",
     giftBoxes: [
-      { title: "A little love", reveal: "A tiny reminder: you are loved more than you know." },
-      { title: "Bestie magic", reveal: "Your friendship makes ordinary days feel like the best ones." },
-      { title: "A forever promise", reveal: "No matter what, your kitten knight is always on your team." },
+      {
+        title: "Forgiveness Package",
+        caption: "I forgive you for hitting me. No hard feelings... I'm totally over it. 😭",
+        video: "forgiveness",
+      },
+      {
+        title: "Friendship Benefits",
+        caption: "Where else are you gonna find someone who gives you a free massage right next to you? Lifetime friendship benefits! 💅😂",
+        video: "massage",
+      },
+      {
+        title: "Beauty Salon",
+        caption: "Where else will you find someone willing to do your brows and pamper your face for free? You're welcome! 😂💗",
+        video: "beauty",
+      },
     ],
     scratchTitle: "A tiny surprise",
     scratchSubtitle: "Rub the card to uncover your message.",
-    scratchMessage: "Bestie, you make ordinary days feel like the good part of a movie.",
+    scratchMessage: "dont talk to me",
     scratchPrompt: "Scratch here",
     couponsTitle: "Bestie coupons",
     couponsSubtitle: "Redeem whenever you need a little extra me-time.",
@@ -89,6 +112,10 @@ const CONFIG = {
       revealMessage: "You deserve all the happiness in the world.",
       kittenAlt: "The smiling kitten knight sharing a heartfelt message",
     },
+    surprisePopup: {
+      close: "Close video surprise",
+      videoAlt: "A funny best-friend video surprise",
+    },
   },
   labels: {
     brand: "for my favorite person",
@@ -109,6 +136,7 @@ const CONFIG = {
     cursorSparkles: ["✦", "·"],
     screenNavigation: "Screen navigation",
     openedBox: "Gift opened",
+    replayBox: "Replay gift surprise",
     yesCelebrationAlt: "The smiling kitten knight celebrating with hearts",
   },
 };
@@ -122,6 +150,7 @@ const openedGifts = new Set();
 let scratchRevealed = false;
 const redeemed = new Set();
 let audio;
+let audioStartApplied = false;
 let lastSparkleAt = 0;
 let mascotVibrationTimer;
 
@@ -205,7 +234,7 @@ function renderQuestion() {
     </div>
     <div class="answer-row">
       <button class="button button-primary yes-button ${noCount >= 5 ? "yes-max" : ""}" style="--yes-scale:${yesScale}" data-action="yes" aria-label="${safeText(CONFIG.question.buttonYesAria)}" type="button">${safeText(CONFIG.question.yes)}<span aria-hidden="true"> ✦</span></button>
-      ${noCount < 5 ? `<button class="button button-no" style="--no-scale:${Math.max(1 - noCount * .14, .4)}" data-action="no" aria-label="${safeText(CONFIG.question.buttonNoAria)}" type="button">${safeText(CONFIG.question.no)}</button>` : ""}
+      ${noCount < 5 ? `<span class="no-button-wrap"><span class="no-button-note">${safeText(CONFIG.question.noButtonNote)}</span><button class="button button-no" style="--no-scale:${Math.max(1 - noCount * .14, .4)}" data-action="no" aria-label="${safeText(CONFIG.question.buttonNoAria)}" type="button">${safeText(CONFIG.question.no)}</button></span>` : ""}
     </div>
     <p class="micro-note" aria-live="polite">${safeText(noCount >= 5 ? CONFIG.question.lastHint : noCount ? CONFIG.question.yesHint : CONFIG.question.noHint)}</p>
   </div>`, { showProgress: false });
@@ -260,7 +289,8 @@ function renderSong() {
       <div class="cd-stage"><div class="cd" id="cd"><span class="cd-label">${safeText(CONFIG.song.discLabel)}<br><small>${safeText(CONFIG.song.discSubLabel)}</small></span></div><span class="cd-shine"></span></div>
       <div class="track-info"><span class="track-kicker">${safeText(CONFIG.song.trackKicker)}</span><h2>${safeText(CONFIG.song.name)}</h2><p>${safeText(CONFIG.song.artist)}</p></div>
       <div class="audio-controls"><button class="play-button" data-action="play" aria-label="${safeText(CONFIG.song.play)}" type="button"><span class="play-icon" aria-hidden="true">▶</span></button>
-        <div class="track-progress"><input id="seek" type="range" min="0" max="100" value="0" aria-label="${safeText(CONFIG.song.progress)}" /><div class="time-row"><span id="elapsed">${safeText(CONFIG.song.elapsed)}</span><span id="duration">${safeText(CONFIG.song.duration)}</span></div></div>
+        <button class="replay-button" data-action="replay" aria-label="${safeText(CONFIG.song.replay)}" title="${safeText(CONFIG.song.replay)}" type="button"><span class="replay-icon" aria-hidden="true">↺</span><span>${safeText(CONFIG.song.replayText)}</span></button>
+        <div class="track-progress"><input id="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="${safeText(CONFIG.song.progress)}" /><div class="time-row"><span id="elapsed">${safeText(CONFIG.song.elapsed)}</span><span id="duration">${safeText(CONFIG.song.duration)}</span></div></div>
       </div><p class="audio-message" id="audio-message">${safeText(CONFIG.song.missing)}</p>
     </div>${navButtons({ back: true, next: true })}</div>`);
   initAudio();
@@ -274,13 +304,25 @@ function renderGift() {
         <div class="gift-box-grid">${CONFIG.gift.giftBoxes.map((box, index) => {
           const opened = openedGifts.has(index);
           return `<article class="gift-box-card"><div class="gift-stage ${opened ? "opened" : ""}" data-gift-index="${index}">
-            <button type="button" class="gift-box" data-action="open-gift" data-index="${index}" aria-label="${safeText(opened ? CONFIG.labels.openedBox : CONFIG.gift.openBox)}" ${opened ? "disabled" : ""}>
+            <button type="button" class="gift-box" data-action="open-gift" data-index="${index}" aria-label="${safeText(opened ? CONFIG.labels.replayBox : CONFIG.gift.openBox)}">
               <span class="gift-lid"></span><span class="gift-body"></span><span class="gift-ribbon"></span><span class="gift-bow"></span>
               <span class="gift-star star-a" aria-hidden="true">✦</span><span class="gift-star star-b" aria-hidden="true">✧</span>
             </button><img class="gift-kitten" src="${CONFIG.media.mascots.happy}" alt="${safeText(CONFIG.gift.giftKittenAlt)}" ${opened ? "" : "hidden"} />
-            <p class="gift-message">${safeText(opened ? box.reveal : box.title)}</p>
+            <p class="gift-message">${safeText(box.title)}</p>
           </div></article>`;
         }).join("")}</div>
+        <dialog class="gift-video-dialog" id="gift-video-dialog" aria-labelledby="gift-video-title">
+          <div class="gift-video-card">
+            <button class="gift-video-close" data-action="close-gift-video" type="button" aria-label="${safeText(CONFIG.gift.surprisePopup.close)}">×</button>
+            <div class="gift-video-decor" aria-hidden="true"><span>✦</span><span>♡</span><span>✧</span><span>♥</span><span>✦</span></div>
+            <span class="eyebrow gift-video-eyebrow">A bestie surprise</span>
+            <h2 class="gift-video-title" id="gift-video-title"></h2>
+            <p class="gift-video-caption" id="gift-video-caption"></p>
+            <div class="gift-video-frame">
+              <video class="gift-surprise-video" id="gift-surprise-video" playsinline controls preload="none" aria-label="${safeText(CONFIG.gift.surprisePopup.videoAlt)}"></video>
+            </div>
+          </div>
+        </dialog>
       </section>
       <section class="gift-block"><div class="section-heading compact-heading"><span class="eyebrow">${safeText(CONFIG.labels.scratchEyebrow)}</span><h2>${safeText(CONFIG.gift.scratchTitle)}</h2><p class="lede">${safeText(CONFIG.gift.scratchSubtitle)}</p></div>
         <div class="scratch-wrap"><div class="scratch-card" id="scratch-card"><p class="scratch-reveal">${safeText(CONFIG.gift.scratchMessage)}</p><canvas id="scratch-canvas" aria-label="${safeText(CONFIG.gift.scratchPrompt)}"></canvas><span class="scratch-prompt">${safeText(CONFIG.gift.scratchPrompt)}</span></div></div>
@@ -314,6 +356,22 @@ function renderGift() {
     ${navButtons({ back: true, next: false })}`);
   initScratch();
   initFinalVideo();
+  initGiftSurprise();
+}
+
+function initGiftSurprise() {
+  const dialog = app.querySelector("#gift-video-dialog");
+  if (!dialog) return;
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) closeGiftSurprise();
+  });
+  dialog.addEventListener("close", () => {
+    const video = app.querySelector("#gift-surprise-video");
+    if (!video) return;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  });
 }
 
 function initFinalVideo() {
@@ -351,6 +409,66 @@ function playFinalVideo() {
   if (!video) return;
   video.play().catch(() => {
     if (hint) hint.textContent = CONFIG.gift.finalVideo.blockedHint;
+  });
+}
+
+function openGiftSurprise(giftIndex) {
+  const gift = CONFIG.gift.giftBoxes[giftIndex];
+  const dialog = app.querySelector("#gift-video-dialog");
+  const video = app.querySelector("#gift-surprise-video");
+  const stage = app.querySelector(`.gift-stage[data-gift-index="${giftIndex}"]`);
+  if (!gift || !dialog || !video || !stage) return;
+
+  if (!openedGifts.has(giftIndex)) {
+    openedGifts.add(giftIndex);
+    stage.classList.add("opened");
+    stage.querySelector(".gift-kitten").hidden = false;
+  }
+  stage.classList.remove("gift-wiggle");
+  void stage.offsetWidth;
+  stage.classList.add("gift-wiggle");
+  window.setTimeout(() => stage.classList.remove("gift-wiggle"), 520);
+
+  app.querySelector("#gift-video-title").textContent = gift.title;
+  app.querySelector("#gift-video-caption").textContent = gift.caption;
+  video.setAttribute("aria-label", `${gift.title} video surprise`);
+  video.src = CONFIG.media.giftVideos[gift.video];
+  video.load();
+
+  const card = dialog.querySelector(".gift-video-card");
+  card.classList.remove("is-opening");
+  void card.offsetWidth;
+  card.classList.add("is-opening");
+  dialog.showModal();
+  emitGiftSparkles(card);
+  video.play().catch(() => {
+    // Native controls remain available if autoplay is blocked.
+  });
+}
+
+function closeGiftSurprise() {
+  const dialog = app.querySelector("#gift-video-dialog");
+  const video = app.querySelector("#gift-surprise-video");
+  if (video) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+  if (dialog?.open) dialog.close();
+}
+
+function emitGiftSparkles(container) {
+  const symbols = ["♥", "✦", "♡", "✧", "♥", "✦", "♡", "✧", "✦", "♥"];
+  symbols.forEach((symbol, index) => {
+    const particle = document.createElement("span");
+    particle.className = `gift-popup-particle ${index % 2 ? "is-heart" : "is-star"}`;
+    particle.textContent = symbol;
+    particle.setAttribute("aria-hidden", "true");
+    particle.style.setProperty("--particle-index", String(index));
+    particle.style.setProperty("--particle-x", `${((index * 37) % 92) + 4}%`);
+    particle.style.setProperty("--particle-y", `${((index * 23) % 78) + 6}%`);
+    container.append(particle);
+    window.setTimeout(() => particle.remove(), 1200);
   });
 }
 
@@ -440,18 +558,12 @@ function wireActions() {
     if (action === "back") moveTo(currentScreen - 1);
     if (action === "open-gift") {
       const giftIndex = Number(index);
-      const gift = CONFIG.gift.giftBoxes[giftIndex];
-      const stage = button.closest(".gift-stage");
-      if (!gift || !stage || openedGifts.has(giftIndex)) return;
-      openedGifts.add(giftIndex);
-      stage.classList.add("opened");
-      button.disabled = true;
-      button.setAttribute("aria-label", CONFIG.labels.openedBox);
-      stage.querySelector(".gift-kitten").hidden = false;
-      stage.querySelector(".gift-message").textContent = gift.reveal;
+      openGiftSurprise(giftIndex);
     }
+    if (action === "close-gift-video") closeGiftSurprise();
     if (action === "redeem") { redeemed.add(Number(index)); renderGift(); }
     if (action === "play") toggleAudio();
+    if (action === "replay") replayAudio();
     if (action === "play-final-video") playFinalVideo();
   }));
 }
@@ -468,51 +580,112 @@ function showConfetti(onDone) {
 function initAudio() {
   if (audio) audio.pause();
   audio = new Audio(CONFIG.media.song);
+  audio.preload = "metadata";
+  audioStartApplied = false;
   const message = document.querySelector("#audio-message");
   const playButton = document.querySelector('[data-action="play"]');
+  const replayButton = document.querySelector('[data-action="replay"]');
   const seek = document.querySelector("#seek");
   audio.addEventListener("error", () => {
     if (message) message.textContent = CONFIG.song.error;
     if (playButton) playButton.disabled = true;
+    if (replayButton) replayButton.disabled = true;
   });
   audio.addEventListener("loadedmetadata", () => {
+    setAudioPosition(CONFIG.song.startAt);
     const duration = document.querySelector("#duration");
     if (duration) duration.textContent = formatTime(audio.duration);
-    if (message) message.textContent = "";
+    if (currentScreen !== 2) return;
+    const playRequest = audio.play();
+    playRequest.then(() => {
+      updateAudioControls(true);
+      if (message) message.textContent = "";
+    }).catch(() => {
+      if (currentScreen === 2 && message) message.textContent = CONFIG.song.autoplayBlocked;
+    });
   });
-  audio.addEventListener("timeupdate", () => {
-    const elapsed = document.querySelector("#elapsed");
-    if (seek) seek.value = audio.duration ? String((audio.currentTime / audio.duration) * 100) : "0";
-    if (elapsed) elapsed.textContent = formatTime(audio.currentTime);
-  });
+  audio.addEventListener("play", () => updateAudioControls(true));
+  audio.addEventListener("pause", () => { if (!audio.ended) updateAudioControls(false); });
+  audio.addEventListener("timeupdate", syncAudioProgress);
   audio.addEventListener("ended", () => {
-    if (playButton) {
-      playButton.innerHTML = '<span class="play-icon" aria-hidden="true">▶</span>';
-      playButton.setAttribute("aria-label", CONFIG.song.play);
-    }
-    document.querySelector("#cd")?.classList.remove("is-spinning");
+    updateAudioControls(false);
   });
   seek.addEventListener("input", () => { if (audio.duration) audio.currentTime = (Number(seek.value) / 100) * audio.duration; });
 }
 
-async function toggleAudio() {
+function updateAudioControls(isPlaying) {
   const button = document.querySelector('[data-action="play"]');
   const cd = document.querySelector("#cd");
+  if (!button || !cd) return;
+  button.innerHTML = isPlaying
+    ? '<span class="pause-icon" aria-hidden="true">Ⅱ</span>'
+    : '<span class="play-icon" aria-hidden="true">▶</span>';
+  button.setAttribute("aria-label", isPlaying ? CONFIG.song.pause : CONFIG.song.play);
+  cd.classList.toggle("is-spinning", isPlaying);
+}
+
+function syncAudioProgress() {
+  if (!audio) return;
+  const seek = document.querySelector("#seek");
+  const elapsed = document.querySelector("#elapsed");
+  if (seek) seek.value = audio.duration ? String((audio.currentTime / audio.duration) * 100) : "0";
+  if (elapsed) elapsed.textContent = formatTime(audio.currentTime);
+}
+
+function setAudioPosition(seconds) {
+  if (!audio || !Number.isFinite(audio.duration)) return false;
+  audio.currentTime = Math.min(Math.max(seconds, 0), audio.duration);
+  audioStartApplied = true;
+  syncAudioProgress();
+  return true;
+}
+
+function waitForAudioMetadata() {
+  if (!audio || audio.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const onLoaded = () => { cleanup(); resolve(); };
+    const onError = () => { cleanup(); reject(new Error(CONFIG.song.error)); };
+    const cleanup = () => {
+      audio.removeEventListener("loadedmetadata", onLoaded);
+      audio.removeEventListener("error", onError);
+    };
+    audio.addEventListener("loadedmetadata", onLoaded, { once: true });
+    audio.addEventListener("error", onError, { once: true });
+  });
+}
+
+async function toggleAudio() {
   const message = document.querySelector("#audio-message");
   if (!audio || audio.error) { message.textContent = CONFIG.song.error; return; }
   if (audio.paused) {
     try {
+      if (!audioStartApplied || audio.ended) {
+        message.textContent = CONFIG.song.loading;
+        await waitForAudioMetadata();
+        setAudioPosition(CONFIG.song.startAt);
+      }
       await audio.play();
-      button.innerHTML = '<span class="pause-icon" aria-hidden="true">Ⅱ</span>';
-      button.setAttribute("aria-label", CONFIG.song.pause);
-      cd.classList.add("is-spinning");
+      updateAudioControls(true);
       message.textContent = "";
     } catch { message.textContent = CONFIG.song.error; }
   } else {
     audio.pause();
-    button.innerHTML = '<span class="play-icon" aria-hidden="true">▶</span>';
-    button.setAttribute("aria-label", CONFIG.song.play);
-    cd.classList.remove("is-spinning");
+    updateAudioControls(false);
+  }
+}
+
+async function replayAudio() {
+  const message = document.querySelector("#audio-message");
+  if (!audio || audio.error) { message.textContent = CONFIG.song.error; return; }
+  try {
+    message.textContent = CONFIG.song.loading;
+    await waitForAudioMetadata();
+    setAudioPosition(CONFIG.song.startAt);
+    await audio.play();
+    updateAudioControls(true);
+    message.textContent = "";
+  } catch {
+    message.textContent = CONFIG.song.error;
   }
 }
 
