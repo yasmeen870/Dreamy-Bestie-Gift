@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Bestie Gift"
+description = "A dreamy, mobile-first digital gift for a best friend, with playful screens, memories, music, coupons, letters, and a personalized award."
+version = "1.0.0"
+id = "artifacts/bestie-gift"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19931
+
+[services.development]
+run = "pnpm --filter @workspace/bestie-gift run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bestie-gift", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/bestie-gift/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19931"
+BASE_PATH = "/"

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 280">
+  <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#cfe8ff"/><stop offset="1" stop-color="#ffc2e0"/></linearGradient></defs>
+  <rect width="180" height="280" fill="#fff"/><g fill="url(#bg)"><rect x="10" y="10" width="160" height="76" rx="3"/><rect x="10" y="96" width="160" height="76" rx="3"/><rect x="10" y="182" width="160" height="76" rx="3"/></g>
+  <g fill="#f5f0fa"><circle cx="66" cy="42" r="18"/><circle cx="113" cy="42" r="18"/><circle cx="66" cy="128" r="18"/><circle cx="113" cy="128" r="18"/><circle cx="66" cy="214" r="18"/><circle cx="113" cy="214" r="18"/></g>
+  <g fill="#786b98"><path d="M54 40q12-17 24 0v16H54zm47 0q12-17 24 0v16h-24zM54 126q12-17 24 0v16H54zm47 0q12-17 24 0v16h-24zM54 212q12-17 24 0v16H54zm47 0q12-17 24 0v16h-24z"/></g>
+  <g fill="none" stroke="#bc79ac" stroke-width="3" stroke-linecap="round"><path d="M77 57q12 11 24 0M77 143q12 11 24 0M77 229q12 11 24 0"/></g>
+  <text x="90" y="273" text-anchor="middle" fill="#8b7ba7" font-family="sans-serif" font-size="8" letter-spacing="2">PHOTO STRIP</text>
+</svg>
